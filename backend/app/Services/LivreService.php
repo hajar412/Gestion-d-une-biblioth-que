@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Livre;
 use Illuminate\Database\Eloquent\Collection;
+use App\DTO\CreateLivreDTO;
 
 class LivreService
 {
@@ -16,4 +17,14 @@ class LivreService
     {
         return Livre::find($id);
     }
+
+    public function creer(CreateLivreDTO $dto): Livre
+{
+    return Livre::create([
+        'titre'    => $dto->titre,
+        'auteur'   => $dto->auteur,
+        'prix'     => $dto->prix,
+        'quantite' => $dto->quantite,
+    ]);
+}
 }

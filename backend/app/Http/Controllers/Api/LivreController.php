@@ -7,6 +7,8 @@ use App\Http\Resources\LivreResource;
 use App\Services\LivreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\DTO\CreateLivreDTO;
+use App\Http\Requests\StoreLivreRequest;
 
 class LivreController extends Controller
 {
@@ -19,10 +21,15 @@ class LivreController extends Controller
         return LivreResource::collection($this->livreService->tous());
     }
 
-    public function store(Request $request)
-    {
-        //
-    }
+    public function store(StoreLivreRequest $request): JsonResponse
+{
+    $dto = CreateLivreDTO::fromArray($request->validated());
+    $livre = $this->livreService->creer($dto);
+
+    return (new LivreResource($livre))
+        ->response()
+        ->setStatusCode(201);
+}
 
     public function show(int $id): JsonResponse|LivreResource
     {
