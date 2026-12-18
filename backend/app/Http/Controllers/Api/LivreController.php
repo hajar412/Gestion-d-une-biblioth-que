@@ -3,45 +3,43 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\LivreResource;
+use App\Services\LivreService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class LivreController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function __construct(private LivreService $livreService)
     {
-        //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    public function index()
+    {
+        return LivreResource::collection($this->livreService->tous());
+    }
+
     public function store(Request $request)
     {
         //
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int $id): JsonResponse|LivreResource
     {
-        //
+        $livre = $this->livreService->trouver($id);
+
+        if (!$livre) {
+            return response()->json(['message' => 'Livre introuvable.'], 404);
+        }
+
+        return new LivreResource($livre);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
         //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
         //
