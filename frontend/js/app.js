@@ -4,8 +4,9 @@ const ENTETES = {
   'Accept': 'application/json',
   'Content-Type': 'application/json',
 };
+const CHAMPS = ['titre', 'auteur', 'prix', 'quantite'];
 
-// ===== Fonctions utilitaires (utilisées par toutes les pages) =====
+// ===== Fonctions utilitaires (toutes les pages) =====
 
 // Évite d'injecter du HTML venant de la base dans la page (faille XSS)
 function echapper(texte) {
@@ -20,6 +21,59 @@ function afficherMessage(type, texte) {
       ${echapper(texte)}
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>`;
+}
+
+function effacerErreurs() {
+  CHAMPS.forEach(champ => {
+    document.getElementById(champ).classList.remove('is-invalid');
+    document.getElementById('erreur-' + champ).textContent = '';
+  });
+}
+
+function afficherErreursChamps(erreurs) {
+  Object.entries(erreurs).forEach(([champ, messages]) => {
+    const input = document.getElementById(champ);
+    if (input) {
+      input.classList.add('is-invalid');
+      document.getElementById('erreur-' + champ).textContent = messages[0];
+    }
+  });
+}
+
+// Renvoie true si l'opération réussit, false sinon (validation ou livre introuvable)
+async function envoyerLivre(methode, url, donnees) {
+  const reponse = await fetch(url, {
+    method: methode,
+    headers: ENTETES,
+    body: JSON.stringify(donnees),
+  });
+
+  if (reponse.status === 422) {
+    const corps = await reponse.json();
+    afficherErreursChamps(corps.errors);
+    afficherMessage('warning', 'Veuillez corriger les champs en erreur.');
+    return false;
+  }
+
+  if (reponse.status === 404) {
+    afficherMessage('danger', "Ce livre n'existe plus.");
+    return false;
+  }
+
+  if (!reponse.ok) {
+    throw new Error('Erreur ' + reponse.status);
+  }
+
+  return true;
+}
+
+function lireDonneesFormulaire() {
+  return {
+    titre: document.getElementById('titre').value.trim(),
+    auteur: document.getElementById('auteur').value.trim(),
+    prix: document.getElementById('prix').value,
+    quantite: document.getElementById('quantite').value,
+  };
 }
 
 // ===== Page catalogue (index.html) =====
@@ -40,7 +94,7 @@ function afficherLivres(livres) {
       <td class="text-end">${Number(livre.prix).toFixed(2)}</td>
       <td class="text-end">${livre.quantite}</td>
       <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary" data-id="${livre.id}">Modifier</button>
+        <a href="modifier.html?id=${livre.id}" class="btn btn-sm btn-outline-primary">Modifier</a>
         <button class="btn btn-sm btn-outline-danger" data-id="${livre.id}">Supprimer</button>
       </td>
     </tr>`).join('');
@@ -61,11 +115,17 @@ async function chargerLivres() {
 }
 
 function initialiserCatalogue() {
-  // Message de succès après un ajout (la page d'ajout nous redirige ici)
+  const MESSAGES_SUCCES = {
+    ajout: 'Livre ajouté avec succès.',
+    modification: 'Livre modifié avec succès.',
+    suppression: 'Livre supprimé avec succès.',
+  };
+
   const parametres = new URLSearchParams(window.location.search);
-  if (parametres.get('message') === 'ajout') {
-    afficherMessage('success', 'Livre ajouté avec succès.');
-    history.replaceState(null, '', 'index.html'); // le message ne réapparaît pas au rechargement
+  const cle = parametres.get('message');
+  if (MESSAGES_SUCCES[cle]) {
+    afficherMessage('success', MESSAGES_SUCCES[cle]);
+    history.replaceState(null, '', 'index.html');
   }
 
   chargerLivres();
@@ -73,67 +133,70 @@ function initialiserCatalogue() {
 
 // ===== Page d'ajout (ajouter.html) =====
 
-const CHAMPS = ['titre', 'auteur', 'prix', 'quantite'];
-
-function effacerErreurs() {
-  CHAMPS.forEach(champ => {
-    document.getElementById(champ).classList.remove('is-invalid');
-    document.getElementById('erreur-' + champ).textContent = '';
-  });
-}
-
-function afficherErreursChamps(erreurs) {
-  Object.entries(erreurs).forEach(([champ, messages]) => {
-    const input = document.getElementById(champ);
-    if (input) {
-      input.classList.add('is-invalid');
-      document.getElementById('erreur-' + champ).textContent = messages[0];
-    }
-  });
-}
-
-// Renvoie true si le livre est créé, false si l'API refuse les données (422)
-async function ajouterLivre(donnees) {
-  const reponse = await fetch(API_URL, {
-    method: 'POST',
-    headers: ENTETES,
-    body: JSON.stringify(donnees),
-  });
-
-  if (reponse.status === 422) {
-    const corps = await reponse.json();
-    afficherErreursChamps(corps.errors);
-    afficherMessage('warning', 'Veuillez corriger les champs en erreur.');
-    return false;
-  }
-
-  if (!reponse.ok) {
-    throw new Error('Erreur ' + reponse.status);
-  }
-
-  return true;
-}
-
 function initialiserFormulaireAjout(formulaire) {
   formulaire.addEventListener('submit', async (evenement) => {
     evenement.preventDefault();
     effacerErreurs();
 
-    const donnees = {
-      titre: document.getElementById('titre').value.trim(),
-      auteur: document.getElementById('auteur').value.trim(),
-      prix: document.getElementById('prix').value,
-      quantite: document.getElementById('quantite').value,
-    };
-
     try {
-      const reussi = await ajouterLivre(donnees);
+      const reussi = await envoyerLivre('POST', API_URL, lireDonneesFormulaire());
       if (reussi) {
-        // Retour au catalogue, qui affichera le message de succès
         window.location.href = 'index.html?message=ajout';
       }
     } catch (erreur) {
       afficherMessage('danger', "Erreur lors de l'ajout du livre. Vérifiez que l'API est lancée.");
+      console.error(erreur);
+    }
+  });
+}
+
+// ===== Page de modification (modifier.html) =====
+
+async function initialiserFormulaireModification(formulaire) {
+  const id = new URLSearchParams(window.location.search).get('id');
+
+  if (!id) {
+    afficherMessage('danger', 'Aucun livre sélectionné.');
+    formulaire.classList.add('d-none');
+    return;
+  }
+
+  // 1. Charger le livre et pré-remplir le formulaire
+  try {
+    const reponse = await fetch(`${API_URL}/${id}`, { headers: ENTETES });
+
+    if (reponse.status === 404) {
+      afficherMessage('danger', 'Livre introuvable.');
+      formulaire.classList.add('d-none');
+      return;
+    }
+    if (!reponse.ok) {
+      throw new Error('Erreur ' + reponse.status);
+    }
+
+    const resultat = await reponse.json();
+    CHAMPS.forEach(champ => {
+      document.getElementById(champ).value = resultat.data[champ];
+    });
+  } catch (erreur) {
+    afficherMessage('danger', "Impossible de charger le livre. Vérifiez que l'API est lancée.");
+    formulaire.classList.add('d-none');
+    console.error(erreur);
+    return;
+  }
+
+  // 2. Envoyer les modifications (PUT = modification complète)
+  formulaire.addEventListener('submit', async (evenement) => {
+    evenement.preventDefault();
+    effacerErreurs();
+
+    try {
+      const reussi = await envoyerLivre('PUT', `${API_URL}/${id}`, lireDonneesFormulaire());
+      if (reussi) {
+        window.location.href = 'index.html?message=modification';
+      }
+    } catch (erreur) {
+      afficherMessage('danger', 'Erreur lors de la modification du livre.');
       console.error(erreur);
     }
   });
@@ -148,4 +211,9 @@ if (document.getElementById('livres-body')) {
 const formulaireAjout = document.getElementById('livre-form');
 if (formulaireAjout) {
   initialiserFormulaireAjout(formulaireAjout);
+}
+
+const formulaireModification = document.getElementById('modifier-form');
+if (formulaireModification) {
+  initialiserFormulaireModification(formulaireModification);
 }
