@@ -78,6 +78,7 @@ function lireDonneesFormulaire() {
 
 // ===== Page catalogue (index.html) =====
 
+let livresAffiches = [];
 function afficherLivres(livres) {
   const corps = document.getElementById('livres-body');
 
@@ -95,7 +96,7 @@ function afficherLivres(livres) {
       <td class="text-end">${livre.quantite}</td>
       <td class="text-end">
         <a href="modifier.html?id=${livre.id}" class="btn btn-sm btn-outline-primary">Modifier</a>
-        <button class="btn btn-sm btn-outline-danger" data-id="${livre.id}">Supprimer</button>
+        <button class="btn btn-sm btn-outline-danger btn-supprimer" data-id="${livre.id}">Supprimer</button>
       </td>
     </tr>`).join('');
 }
@@ -114,6 +115,53 @@ async function chargerLivres() {
   }
 }
 
+function initialiserSuppression() {
+  const modal = new bootstrap.Modal(document.getElementById('modal-suppression'));
+  const boutonConfirmer = document.getElementById('confirmer-suppression');
+  let idASupprimer = null;
+
+  // Clic sur un bouton "Supprimer" du tableau : on ouvre la confirmation
+  document.getElementById('livres-body').addEventListener('click', (evenement) => {
+    const bouton = evenement.target.closest('.btn-supprimer');
+    if (!bouton) {
+      return;
+    }
+    idASupprimer = bouton.dataset.id;
+    const livre = livresAffiches.find(l => String(l.id) === idASupprimer);
+    document.getElementById('titre-a-supprimer').textContent = livre ? livre.titre : '';
+    modal.show();
+  });
+
+  // Clic sur "Supprimer" dans la fenêtre : on envoie la requête DELETE
+  boutonConfirmer.addEventListener('click', async () => {
+    boutonConfirmer.disabled = true;
+    try {
+      const reponse = await fetch(`${API_URL}/${idASupprimer}`, {
+        method: 'DELETE',
+        headers: ENTETES,
+      });
+      modal.hide();
+
+      if (reponse.status === 204) {
+        afficherMessage('success', 'Livre supprimé avec succès.');
+      } else if (reponse.status === 404) {
+        afficherMessage('warning', "Ce livre n'existe plus.");
+      } else {
+        throw new Error('Erreur ' + reponse.status);
+      }
+
+      await chargerLivres(); // on actualise le tableau
+    } catch (erreur) {
+      modal.hide();
+      afficherMessage('danger', 'Erreur lors de la suppression du livre.');
+      console.error(erreur);
+    } finally {
+      boutonConfirmer.disabled = false;
+    }
+  });
+}
+
+
 function initialiserCatalogue() {
   const MESSAGES_SUCCES = {
     ajout: 'Livre ajouté avec succès.',
@@ -128,6 +176,7 @@ function initialiserCatalogue() {
     history.replaceState(null, '', 'index.html');
   }
 
+  initialiserSuppression();
   chargerLivres();
 }
 
