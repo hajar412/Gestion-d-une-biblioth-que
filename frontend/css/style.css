@@ -1,0 +1,182 @@
+/* ===== Palette marron et beige ===== */
+:root {
+  --marron: #6f4e37;
+  --marron-fonce: #4a3222;
+  --beige-fond: #f5ede0;
+  --beige-clair: #fbf7f0;
+  --beige-fonce: #e8d9c0;
+  --couleur-texte: #3b2a20;
+  --ombre: rgba(74, 50, 34, 0.14);
+  --rayon: 14px;
+}
+
+body.bg-light {
+  background-color: var(--beige-fond) !important;
+  background-image: linear-gradient(180deg, var(--beige-fonce) 0%, var(--beige-fond) 320px);
+  background-repeat: no-repeat;
+  color: var(--couleur-texte);
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+/* ===== Titre ===== */
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--marron-fonce);
+  margin-bottom: 1.5rem !important;
+}
+
+h1::before {
+  content: "";
+  width: 6px;
+  height: 1.9rem;
+  border-radius: 3px;
+  background: var(--marron);
+}
+
+/* ===== Cartes ===== */
+.card {
+  border: none;
+  border-radius: var(--rayon);
+  background: var(--beige-clair);
+  box-shadow: 0 6px 20px var(--ombre) !important;
+  overflow: hidden;
+}
+
+.card-header {
+  background: #fff;
+  color: var(--marron-fonce);
+  border-bottom: 1px solid var(--beige-fonce);
+  padding: 1rem 1.25rem;
+  font-size: 1.05rem;
+}
+
+/* ===== Tableau ===== */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--couleur-texte);
+  --bs-table-border-color: var(--beige-fonce);
+}
+
+.table thead {
+  --bs-table-bg: var(--marron);
+  --bs-table-color: #fff;
+}
+
+.table thead th {
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.9rem 1rem;
+  border: none;
+}
+
+.table tbody td {
+  padding: 0.85rem 1rem;
+}
+
+.table td:first-child {
+  color: #8a7360;
+  font-weight: 600;
+}
+
+.table-hover {
+  --bs-table-hover-bg: var(--beige-fonce);
+  --bs-table-hover-color: var(--couleur-texte);
+}
+
+/* ===== Boutons ===== */
+.btn {
+  border-radius: 10px;
+  font-weight: 500;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px var(--ombre);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--marron);
+  --bs-btn-border-color: var(--marron);
+  --bs-btn-hover-bg: var(--marron-fonce);
+  --bs-btn-hover-border-color: var(--marron-fonce);
+  --bs-btn-active-bg: var(--marron-fonce);
+  --bs-btn-active-border-color: var(--marron-fonce);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--marron);
+  --bs-btn-border-color: var(--marron);
+  --bs-btn-hover-bg: var(--marron);
+  --bs-btn-hover-border-color: var(--marron);
+  --bs-btn-active-bg: var(--marron-fonce);
+  --bs-btn-active-border-color: var(--marron-fonce);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--marron-fonce);
+  --bs-btn-border-color: #b9a58f;
+  --bs-btn-hover-bg: var(--beige-fonce);
+  --bs-btn-hover-color: var(--marron-fonce);
+  --bs-btn-hover-border-color: #b9a58f;
+}
+
+/* ===== Formulaires ===== */
+.form-label {
+  font-weight: 600;
+  color: var(--marron-fonce);
+}
+
+.form-control {
+  border-radius: 10px;
+  border-color: #d8c7ae;
+  background-color: #fff;
+  padding: 0.65rem 0.9rem;
+}
+
+.form-control:focus {
+  border-color: var(--marron);
+  box-shadow: 0 0 0 0.25rem rgba(111, 78, 55, 0.22);
+}
+
+/* ===== Alertes et fenêtre de confirmation ===== */
+.alert {
+  border: none;
+  border-radius: var(--rayon);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.modal-content {
+  border: none;
+  border-radius: var(--rayon);
+  background: var(--beige-clair);
+  box-shadow: 0 10px 30px rgba(74, 50, 34, 0.3);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--beige-fonce);
+}
+
+.modal-title {
+  color: var(--marron-fonce);
+}
+
+/* ===== Petits écrans ===== */
+@media (max-width: 576px) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .table tbody td {
+    padding: 0.6rem 0.5rem;
+  }
+}
